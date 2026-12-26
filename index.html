@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Bend and Snap</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #14171d;
+      touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      position: fixed; inset: 0;
+    }
+    #unity-canvas {
+      display: block; width: 100%; height: 100%;
+      touch-action: none; outline: none; background: #14171d;
+    }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      background: #14171d; color: #eef2f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      z-index: 5;
+    }
+    #loading .name { font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
+    #bar { width: min(280px, 70vw); height: 8px; border-radius: 4px; background: #2a3140; overflow: hidden; }
+    #bar > div { width: 0%; height: 100%; background: #3aa0e0; }
+    #err { color: #ffb4b4; font-size: 15px; padding: 0 24px; text-align: center; display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading">
+    <div class="name">Bend and Snap — Loading...</div>
+    <div id="bar"><div></div></div>
+    <div id="err"></div>
+  </div>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    canvas.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+    document.body.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
+
+    var buildUrl = "Build";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/WebGL.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DuckBill Games _ Designs LLC",
+      productName: "Bend and Snap",
+      productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    };
+
+    var script = document.createElement("script");
+    script.src = buildUrl + "/WebGL.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        document.querySelector("#bar > div").style.width = (100 * progress) + "%";
+      }).then(function () {
+        document.querySelector("#loading").style.display = "none";
+        window.__bendAndSnapLoaded = true;
+      }).catch(function (message) {
+        var err = document.querySelector("#err");
+        err.style.display = "block";
+        err.textContent = message;
+        window.__bendAndSnapError = String(message);
+      });
+    };
+    script.onerror = function () {
+      var err = document.querySelector("#err");
+      err.style.display = "block";
+      err.textContent = "Could not load the game. Check your connection and reload.";
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
