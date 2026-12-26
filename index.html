@@ -32,6 +32,24 @@
     #bar { width: min(280px, 70vw); height: 8px; border-radius: 4px; background: #2a3140; overflow: hidden; }
     #bar > div { width: 0%; height: 100%; background: #3aa0e0; }
     #err { color: #ffb4b4; font-size: 15px; padding: 0 24px; text-align: center; display: none; }
+    #expired {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 32px 28px; box-sizing: border-box;
+      background: #14171d; color: #eef2f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      z-index: 20;
+    }
+    #expired .brand {
+      font-size: 13px; font-weight: 700; letter-spacing: 0.18em;
+      color: #9eb4cc; margin-bottom: 18px;
+    }
+    #expired h1 {
+      margin: 0 0 22px; font-size: 34px; letter-spacing: 0.06em; font-weight: 750;
+    }
+    #expired p {
+      margin: 0; max-width: 22em; font-size: 17px; line-height: 1.45; color: #d5dde8;
+    }
   </style>
 </head>
 <body>
@@ -47,6 +65,15 @@
     document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
     document.body.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
 
+    var expired = Date.now() >= Date.UTC(2027, 1, 1, 6, 0, 0);
+    if (expired) {
+      document.querySelector("#unity-canvas").style.display = "none";
+      document.querySelector("#loading").style.display = "none";
+      var screen = document.createElement("div");
+      screen.id = "expired";
+      screen.innerHTML = '<div class="brand">DUCKBILL GAMES</div><h1>BEND &amp; SNAP</h1><p>This Bend and Snap preview build expired on February 1, 2027. Please contact DuckBill Games for the latest version.</p>';
+      document.body.appendChild(screen);
+    } else {
     var buildUrl = "Build";
     var config = {
       arguments: [],
@@ -81,6 +108,7 @@
       err.textContent = "Could not load the game. Check your connection and reload.";
     };
     document.body.appendChild(script);
+    }
   </script>
 </body>
 </html>
