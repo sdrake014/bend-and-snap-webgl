@@ -104,6 +104,69 @@
       pointer-events: auto;
     }
 
+
+    #times-modal {
+      position: fixed; inset: 0; display: none; align-items: stretch; justify-content: center;
+      background: rgba(6,8,12,0.72); z-index: 42; padding: 14px; box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      pointer-events: auto;
+    }
+    #times-modal.open { display: flex; }
+    #times-card {
+      width: min(440px, 100%); max-height: 100%;
+      background: #1b2029; color: #eef2f8;
+      border: 1px solid #343c4c; border-radius: 16px;
+      padding: 14px 14px 12px; box-sizing: border-box;
+      display: flex; flex-direction: column; gap: 8px;
+      overflow: hidden;
+    }
+    #times-card h2 { margin: 0; font-size: 20px; letter-spacing: 0.04em; }
+    #times-sizes, #times-tabs, #times-clear-actions, #times-foot {
+      display: flex; gap: 8px;
+    }
+    #times-card button {
+      flex: 1; border: 0; border-radius: 10px; padding: 10px 8px;
+      font-size: 15px; font-weight: 700; background: #2a3342; color: white;
+      touch-action: manipulation;
+    }
+    #times-card button.on { background: #2f6f9f; }
+    #times-hero {
+      background: #12161d; border: 1px solid #3a4354; border-radius: 12px;
+      padding: 10px 12px;
+    }
+    #times-hero .lbl { font-size: 11px; letter-spacing: 0.12em; color: #9eb4cc; font-weight: 700; }
+    #times-hero .big { font-size: 28px; font-weight: 750; margin-top: 2px; }
+    #times-hero .sub { font-size: 13px; color: #d5dde8; margin-top: 2px; }
+    #times-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    #times-stats div {
+      background: #12161d; border-radius: 10px; padding: 7px 9px;
+    }
+    #times-stats .k { display: block; font-size: 11px; color: #9eb4cc; letter-spacing: 0.04em; }
+    #times-stats .v { display: block; font-size: 15px; font-weight: 700; margin-top: 1px; }
+    #times-list {
+      flex: 1; min-height: 80px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      touch-action: pan-y; overscroll-behavior: contain;
+      border-top: 1px solid #343c4c; padding-top: 4px;
+    }
+    #times-list .row {
+      display: grid; grid-template-columns: 42px 72px 58px 1fr;
+      gap: 4px; padding: 7px 2px; border-bottom: 1px solid #2a3140;
+      font-size: 14px; align-items: center;
+    }
+    #times-list .row.best { color: #ffe08a; font-weight: 700; }
+    #times-list .empty { color: #9eb4cc; padding: 12px 2px; font-size: 14px; }
+    #times-confirm { display: none; font-size: 14px; color: #ffd7a8; }
+    #times-confirm.show { display: block; }
+    #times-clear-actions { display: none; }
+    #times-clear-actions.show { display: flex; }
+    #times-clear { background: #5a3140 !important; }
+    @media (orientation: landscape) {
+      #times-card { width: min(720px, 100%); }
+      #times-stats { grid-template-columns: repeat(4, 1fr); }
+    }
+
     #loading .mascot, #expired .mascot {
       width: min(220px, 46vw, 34vh);
       height: auto;
@@ -431,6 +494,40 @@
     }
   </script>
 
+  <div id="times-modal" aria-hidden="true">
+    <div id="times-card">
+      <h2>Times</h2>
+      <div id="times-sizes">
+        <button type="button" id="times-size-3">3x3</button>
+        <button type="button" id="times-size-4">4x4</button>
+      </div>
+      <div id="times-hero">
+        <div class="lbl">ALL-TIME #1 RECORD</div>
+        <div class="big" id="times-best-time">--</div>
+        <div class="sub" id="times-best-meta">--</div>
+      </div>
+      <div id="times-stats">
+        <div><span class="k">Total Solves</span><span class="v" id="times-total">0</span></div>
+        <div><span class="k">Ao5</span><span class="v" id="times-ao5">--</span></div>
+        <div><span class="k">10-Solve Avg</span><span class="v" id="times-avg10">--</span></div>
+        <div><span class="k">Overall Avg</span><span class="v" id="times-avgall">--</span></div>
+      </div>
+      <div id="times-tabs">
+        <button type="button" id="times-tab-top" class="on">Top 10</button>
+        <button type="button" id="times-tab-recent">Recent Solves</button>
+      </div>
+      <div id="times-list"></div>
+      <div id="times-confirm">Clear 3x3 History?</div>
+      <div id="times-clear-actions">
+        <button type="button" id="times-confirm-clear">Confirm Clear</button>
+        <button type="button" id="times-cancel-clear">Cancel</button>
+      </div>
+      <div id="times-foot">
+        <button type="button" id="times-clear">Clear History</button>
+        <button type="button" id="times-close">Close</button>
+      </div>
+    </div>
+  </div>
   <div id="feedback-modal" aria-hidden="true">
     <div id="feedback-card">
       <h2>Feedback</h2>
@@ -592,21 +689,26 @@
         var portrait = h >= w;
         if (portrait) {
           return {
-            settings: [250, 48, 338, 122],
-            help: [338, 48, 386, 122],
+            settings: [190, 46, 292, 94],
+            help: [292, 46, 388, 94],
             close: [24, 620, 366, 700]
           };
         }
         return {
-          settings: [640, 8, 760, 78],
-          help: [760, 8, 836, 78],
+          settings: [646, 10, 742, 62],
+          help: [742, 10, 800, 62],
           close: [180, 300, 670, 380]
         };
       }
+      var lastPointerAt = 0;
       function onPointer(e) {
         if (!window.__bendAndSnapLoaded) return;
+        var now = performance.now();
+        if (now - lastPointerAt < 450) return;
+        lastPointerAt = now;
         var t = e.target;
-        if (t && t.closest && t.closest("#feedback-modal")) return;
+        if (t && t.closest && (t.closest("#feedback-modal") || t.closest("#times-modal"))) return;
+        if (document.body.classList.contains("modal-open")) return;
         var x = e.clientX, y = e.clientY;
         if (e.changedTouches && e.changedTouches[0]) {
           x = e.changedTouches[0].clientX;
@@ -632,6 +734,210 @@
       }
       window.addEventListener("pointerup", onPointer, true);
       window.addEventListener("touchend", onPointer, true);
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var modal = document.getElementById("times-modal");
+      var size = 3;
+      var recent = false;
+      var confirming = false;
+
+      function key(n) { return "spinnsnap_times_" + n; }
+      function bestKey(n) { return "spinnsnap_best_" + n; }
+      function loadBest(n) {
+        try {
+          var v = localStorage.getItem(bestKey(n));
+          if (v === null || v === "") return -1;
+          var x = parseFloat(v);
+          return isFinite(x) ? x : -1;
+        } catch (e) { return -1; }
+      }
+      function empty() {
+        return { nextSolveNum: 1, totalSolves: 0, sumTime: 0, sumMoves: 0, allTimeBest: null, solves: [] };
+      }
+      function load(n) {
+        var h = empty();
+        try {
+          var raw = localStorage.getItem(key(n));
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") h = parsed;
+          }
+        } catch (e) {}
+        if (!Array.isArray(h.solves)) h.solves = [];
+        if (!h.nextSolveNum || h.nextSolveNum < 1) h.nextSolveNum = 1;
+        h.totalSolves = h.totalSolves || 0;
+        h.sumTime = h.sumTime || 0;
+        h.sumMoves = h.sumMoves || 0;
+        var pb = loadBest(n);
+        if ((!h.allTimeBest || !(h.allTimeBest.timeSec > 0)) && pb > 0) {
+          h.allTimeBest = { solveNum: 0, timeSec: pb, moves: 0, timestampIso: "" };
+        } else if (h.allTimeBest && pb > 0 && pb < h.allTimeBest.timeSec) {
+          h.allTimeBest = { solveNum: h.allTimeBest.solveNum || 0, timeSec: pb, moves: h.allTimeBest.moves || 0, timestampIso: h.allTimeBest.timestampIso || "" };
+        }
+        return h;
+      }
+      function save(n, h) {
+        try { localStorage.setItem(key(n), JSON.stringify(h)); } catch (e) {}
+      }
+      function fmt(seconds) {
+        if (!(seconds > 0)) return "--";
+        var m = Math.floor(seconds / 60);
+        var sec = seconds - m * 60;
+        if (m > 0) return m + ":" + (sec < 10 ? "0" : "") + sec.toFixed(2);
+        return sec.toFixed(2);
+      }
+      function shortDate(iso) {
+        if (!iso) return "--";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "--";
+        return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      }
+      function movesText(m) { return m > 0 ? (m + " mv") : "--"; }
+      function ao5(h) {
+        if (!h.solves || h.solves.length < 5) return "--";
+        var last = h.solves.slice(-5).map(function (s) { return s.timeSec; }).sort(function (a, b) { return a - b; });
+        return fmt((last[1] + last[2] + last[3]) / 3);
+      }
+      function avgOf(list) {
+        if (!list || !list.length) return "--";
+        var t = 0, m = 0;
+        for (var i = 0; i < list.length; i++) { t += list[i].timeSec; m += list[i].moves; }
+        return fmt(t / list.length) + " · " + (m / list.length).toFixed(1) + " mv";
+      }
+      function overall(h) {
+        if (!h.totalSolves) return "--";
+        return fmt(h.sumTime / h.totalSolves) + " · " + (h.sumMoves / h.totalSolves).toFixed(1) + " mv";
+      }
+      function topRows(h) {
+        var list = (h.solves || []).slice();
+        if (h.allTimeBest && h.allTimeBest.timeSec > 0) {
+          var found = false;
+          for (var i = 0; i < list.length; i++) {
+            if (h.allTimeBest.solveNum > 0 && list[i].solveNum === h.allTimeBest.solveNum) found = true;
+            if (h.allTimeBest.solveNum === 0 && Math.abs(list[i].timeSec - h.allTimeBest.timeSec) < 0.0001) found = true;
+          }
+          if (!found) list.push(h.allTimeBest);
+        }
+        list.sort(function (a, b) { return a.timeSec !== b.timeSec ? a.timeSec - b.timeSec : a.solveNum - b.solveNum; });
+        return list.slice(0, 10);
+      }
+      function recentRows(h) {
+        return (h.solves || []).slice().reverse();
+      }
+      function record(n, seconds, moves, iso, addToHistory) {
+        n = n === 4 ? 4 : 3;
+        seconds = Number(seconds);
+        moves = Number(moves) || 0;
+        if (!(seconds > 0)) return;
+        var h = load(n);
+        var add = addToHistory === 1 || addToHistory === true;
+        if (!h.allTimeBest || !(h.allTimeBest.timeSec > 0) || seconds < h.allTimeBest.timeSec) {
+          h.allTimeBest = { solveNum: add ? h.nextSolveNum : 0, timeSec: seconds, moves: moves, timestampIso: iso || new Date().toISOString() };
+        }
+        if (add) {
+          h.solves.push({ solveNum: h.nextSolveNum, timeSec: seconds, moves: moves, timestampIso: iso || new Date().toISOString() });
+          h.nextSolveNum += 1;
+          h.totalSolves += 1;
+          h.sumTime += seconds;
+          h.sumMoves += moves;
+          while (h.solves.length > 10) h.solves.shift();
+        }
+        save(n, h);
+        var pb = loadBest(n);
+        if (!(pb > 0) || seconds < pb) {
+          try { localStorage.setItem(bestKey(n), String(seconds)); } catch (e) {}
+        }
+        if (modal.classList.contains("open") && size === n) render();
+      }
+      function best(n) {
+        var h = load(n === 4 ? 4 : 3);
+        if (h.allTimeBest && h.allTimeBest.timeSec > 0) return h.allTimeBest.timeSec;
+        return loadBest(n);
+      }
+      function setCanvas(block) {
+        var canvasEl = document.querySelector("#unity-canvas");
+        if (!canvasEl) return;
+        if (block) {
+          try { canvasEl.blur(); } catch (e) {}
+          canvasEl.style.pointerEvents = "none";
+          document.body.classList.add("modal-open");
+        } else if (!document.getElementById("feedback-modal").classList.contains("open")) {
+          canvasEl.style.pointerEvents = "auto";
+          document.body.classList.remove("modal-open");
+        }
+      }
+      function render() {
+        var h = load(size);
+        document.getElementById("times-size-3").classList.toggle("on", size === 3);
+        document.getElementById("times-size-4").classList.toggle("on", size === 4);
+        document.getElementById("times-tab-top").classList.toggle("on", !recent);
+        document.getElementById("times-tab-recent").classList.toggle("on", recent);
+        var b = h.allTimeBest;
+        document.getElementById("times-best-time").textContent = b && b.timeSec > 0 ? fmt(b.timeSec) : "--";
+        document.getElementById("times-best-meta").textContent = b && b.timeSec > 0
+          ? (movesText(b.moves) + "  ·  " + (b.solveNum > 0 ? "solve " + b.solveNum + "  ·  " : "") + shortDate(b.timestampIso))
+          : "No record yet";
+        document.getElementById("times-total").textContent = String(h.totalSolves || 0);
+        document.getElementById("times-ao5").textContent = ao5(h);
+        document.getElementById("times-avg10").textContent = avgOf(h.solves);
+        document.getElementById("times-avgall").textContent = overall(h);
+        var rows = recent ? recentRows(h) : topRows(h);
+        var list = document.getElementById("times-list");
+        if (!rows.length) {
+          list.innerHTML = '<div class="empty">No timed solves yet.</div>';
+        } else {
+          list.innerHTML = rows.map(function (row, i) {
+            var isBest = b && b.timeSec > 0 && Math.abs(row.timeSec - b.timeSec) < 0.0001 && (!b.solveNum || row.solveNum === b.solveNum || row.solveNum === 0);
+            var rank = recent ? ("#" + row.solveNum) : ("#" + (i + 1));
+            var who = row.solveNum > 0 ? ("solve " + row.solveNum) : "record";
+            return '<div class="row' + (isBest ? " best" : "") + '"><span>' + rank + '</span><span>' + fmt(row.timeSec) + '</span><span>' + movesText(row.moves) + '</span><span>' + who + " · " + shortDate(row.timestampIso) + '</span></div>';
+          }).join("");
+        }
+        var conf = document.getElementById("times-confirm");
+        var acts = document.getElementById("times-clear-actions");
+        conf.textContent = "Clear " + size + "x" + size + " History?";
+        conf.classList.toggle("show", confirming);
+        acts.classList.toggle("show", confirming);
+        document.getElementById("times-clear").style.display = confirming ? "none" : "";
+      }
+      function open(n) {
+        size = n === 4 ? 4 : 3;
+        recent = false;
+        confirming = false;
+        modal.classList.add("open");
+        modal.setAttribute("aria-hidden", "false");
+        setCanvas(true);
+        render();
+      }
+      function close() {
+        modal.classList.remove("open");
+        modal.setAttribute("aria-hidden", "true");
+        confirming = false;
+        setCanvas(false);
+      }
+      function clearSize() {
+        try {
+          localStorage.removeItem(key(size));
+          localStorage.removeItem(bestKey(size));
+        } catch (e) {}
+        confirming = false;
+        render();
+      }
+      document.getElementById("times-size-3").addEventListener("click", function () { size = 3; confirming = false; render(); });
+      document.getElementById("times-size-4").addEventListener("click", function () { size = 4; confirming = false; render(); });
+      document.getElementById("times-tab-top").addEventListener("click", function () { recent = false; render(); });
+      document.getElementById("times-tab-recent").addEventListener("click", function () { recent = true; render(); });
+      document.getElementById("times-clear").addEventListener("click", function () { confirming = true; render(); });
+      document.getElementById("times-cancel-clear").addEventListener("click", function () { confirming = false; render(); });
+      document.getElementById("times-confirm-clear").addEventListener("click", clearSize);
+      document.getElementById("times-close").addEventListener("click", close);
+      ["touchstart", "touchmove", "pointerdown", "wheel"].forEach(function (ev) {
+        modal.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+      });
+      window.SpinNSnapTimes = { record: record, open: open, close: close, best: best, load: load, topRows: topRows };
     })();
   </script>
 </body>
