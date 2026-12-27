@@ -137,7 +137,12 @@
       border: 1px solid #343c4c; border-radius: 16px;
       padding: 14px 14px 12px; box-sizing: border-box;
       display: flex; flex-direction: column; gap: 8px;
-      overflow: hidden;
+      overflow-x: hidden;
+      /* v5.13: short landscape can scroll the whole Times card so Close stays reachable. */
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
     }
     #times-card h2 { margin: 0; font-size: 20px; letter-spacing: 0.04em; }
     #times-sizes, #times-tabs, #times-clear-actions, #times-foot {
@@ -266,9 +271,11 @@
     @media (orientation: portrait) {
       #arcade-brand {
         width: min(174px, 46vw);
-        left: 50%;
+        /* v5.13: left-aligned beneath the top-left stats. */
+        left: max(var(--safe-left, env(safe-area-inset-left, 0px)), 14px);
         top: 114px;
-        transform: translateX(-50%);
+        transform: none;
+        align-items: flex-start;
       }
     }
     /* v5.12: landscape only. Compact logo, top-center between the stats (left) and Times ? menu (right),
@@ -276,14 +283,18 @@
     @media (orientation: landscape) {
       #arcade-brand {
         width: auto;
-        left: 50%;
-        top: max(4px, env(safe-area-inset-top));
-        transform: translateX(-50%);
+        /* v5.13: below the top header, just right of the left 5-button sidebar.
+           Sidebar left = max(inset,44) + 8 pad; sidebar width = 118.16 virtual px = 14vw in CSS px. */
+        left: calc(max(var(--safe-left, env(safe-area-inset-left, 0px)), 44px) + 8px + clamp(112px, 14vw, 170px) + 12px);
+        /* Top HUD bottom is ~56 virtual px; virtual px scale with viewport width (vw / 844). */
+        top: calc(6.872vw + max(0px, env(safe-area-inset-top) - 8px));
+        transform: none;
+        align-items: flex-start;
       }
       #arcade-brand #arcade-logo-link { width: auto; }
       #arcade-brand #arcade-logo {
         width: auto;
-        height: clamp(32px, 12vh, 56px);
+        height: clamp(28px, 11vh, 52px);
       }
       #arcade-copy { font-size: 8px; margin-top: 0; }
     }
@@ -359,6 +370,40 @@
       padding-right: env(safe-area-inset-right, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
       padding-left: env(safe-area-inset-left, 0px);
+    }
+
+    /* v5.13: keep HTML overlays scrollable on short iPhone Safari landscape viewports. */
+    #menu-card, #about-card, #feedback-card {
+      max-height: calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
+    @supports (height: 100dvh) {
+      #menu-card, #about-card, #feedback-card { max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+    }
+    @media (orientation: landscape) and (max-height: 480px) {
+      #menu-modal { align-items: flex-start; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+      #menu-card { margin-top: 0; padding: 8px 10px; }
+      #menu-card .menu-item { min-height: 34px; margin: 3px 0; font-size: 15px; }
+      #menu-card .menu-head { margin-bottom: 2px; }
+      #menu-card .menu-head h2 { font-size: 17px; }
+      #menu-card .menu-x { height: 30px; min-width: 34px; }
+      #menu-card .menu-sep { margin: 6px 2px 3px; }
+      #menu-card .menu-legal { margin-top: 3px; font-size: 11px; }
+      #about-card { padding: 8px 14px; }
+      #about-card .menu-head h2 { font-size: 17px; }
+      #about-card .about-free { margin: 4px 0 2px; padding: 3px 12px; font-size: 14px; }
+      #about-card p { margin: 3px 0; font-size: 14px; }
+      #about-card .about-links { margin: 6px 0 2px; }
+      #about-card #about-close { margin-top: 6px; min-height: 36px; }
+      #feedback-modal { padding: 6px; align-items: flex-start; }
+      #feedback-card { padding: 10px 14px; }
+      #feedback-card h2 { font-size: 17px; }
+      #feedback-card .sub { margin-bottom: 4px; }
+      #feedback-card label { margin: 4px 0 2px; }
+      #feedback-card textarea { min-height: 56px; }
     }
   </style>
 
@@ -551,7 +596,8 @@
   <script>
     var canvas = document.querySelector("#unity-canvas");
     function inFeedback(e) {
-      try { return !!(e && e.target && e.target.closest && e.target.closest("#feedback-modal")); } catch (err) { return false; }
+      // v5.13: also let the hamburger menu and About modal scroll natively on iOS Safari.
+      try { return !!(e && e.target && e.target.closest && e.target.closest("#feedback-modal, #menu-modal, #about-modal, #times-modal, #times-card, #menu-card, #about-card, .menu-card, [data-scrollable]")); } catch (err) { return false; }
     }
     canvas.addEventListener("touchmove", function (e) { if (inFeedback(e)) return; e.preventDefault(); }, { passive: false });
     document.addEventListener("gesturestart", function (e) { if (inFeedback(e)) return; e.preventDefault(); }, { passive: false });
@@ -607,7 +653,7 @@
   </script>
 
   <div id="times-modal" aria-hidden="true">
-    <div id="times-card">
+    <div id="times-card" data-scrollable>
       <h2>Times</h2>
       <div id="times-sizes">
         <button type="button" id="times-size-3">3x3</button>
@@ -641,7 +687,7 @@
     </div>
   </div>
   <div id="feedback-modal" aria-hidden="true">
-    <div id="feedback-card">
+    <div id="feedback-card" data-scrollable>
       <h2>Feedback</h2>
       <p class="sub">Spin n Snap · by DuckBill Games</p>
       <label for="fb-name">Your Name</label>
@@ -992,7 +1038,7 @@
   </script>
 
   <div id="menu-modal" aria-hidden="true" role="dialog" aria-label="Menu">
-    <div id="menu-card">
+    <div id="menu-card" data-scrollable>
       <div class="menu-head"><h2>MENU</h2><button type="button" class="menu-x" id="menu-close" aria-label="Close menu">&#10005;</button></div>
       <button type="button" class="menu-item" id="menu-settings">Settings</button>
       <button type="button" class="menu-item" id="menu-about">About</button>
@@ -1005,7 +1051,7 @@
   </div>
 
   <div id="about-modal" aria-hidden="true" role="dialog" aria-label="About Spin n Snap">
-    <div id="about-card">
+    <div id="about-card" data-scrollable>
       <div class="menu-head"><h2>ABOUT</h2><button type="button" class="menu-x" id="about-close-x" aria-label="Close About">&#10005;</button></div>
       <div class="about-free">Free Version</div>
       <p><strong>Spin n Snap</strong> &mdash; Free Version</p>
