@@ -8,6 +8,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Spin n Snap — DuckBill Games</title>
+  <meta name="apple-mobile-web-app-title" content="Spin n Snap">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <style>
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
@@ -99,6 +102,90 @@
       -webkit-user-select: text;
       user-select: text;
       pointer-events: auto;
+    }
+
+    #loading .mascot, #expired .mascot {
+      width: min(220px, 46vw, 34vh);
+      height: auto;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+    #expired .mascot { width: min(210px, 48vw, 32vh); margin-bottom: 14px; }
+    #arcade-brand {
+      position: fixed;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      z-index: 6;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    #arcade-brand.show { display: flex; }
+    body.modal-open #arcade-brand,
+    body.settings-open #arcade-brand,
+    body.help-open #arcade-brand { display: none; }
+    #arcade-logo {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      opacity: 0.92;
+      mix-blend-mode: lighten;
+    }
+    #arcade-copy {
+      margin-top: 1px;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 9px;
+      line-height: 1.1;
+      letter-spacing: 0.04em;
+      color: rgba(186, 204, 224, 0.62);
+      white-space: nowrap;
+      text-align: center;
+    }
+    .copy-foot {
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(158, 180, 204, 0.72);
+      text-align: center;
+    }
+    #loading .copy-foot {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    #expired .copy-foot {
+      position: absolute;
+      left: 0; right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+    }
+    @media (orientation: portrait) {
+      #arcade-brand {
+        width: min(174px, 46vw);
+        left: 50%;
+        top: 114px;
+        transform: translateX(-50%);
+      }
+    }
+    @media (orientation: landscape) {
+      #arcade-brand {
+        width: min(168px, 22vw);
+        left: 18px;
+        top: 78px;
+        transform: none;
+      }
+      #arcade-copy { font-size: 8px; }
     }
   </style>
 
@@ -275,10 +362,16 @@
 </head>
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="arcade-brand" aria-hidden="true">
+    <img id="arcade-logo" src="logo-arcade.png" alt="">
+    <div id="arcade-copy">© 2026 14D LLC</div>
+  </div>
   <div id="loading">
+    <img class="mascot" src="logo-mascot.png" alt="Spin n Snap">
     <div class="name">SPIN N SNAP</div>
     <div id="bar"><div></div></div>
     <div id="err"></div>
+    <div class="copy-foot">DuckBill Games · © 2026 14D LLC</div>
   </div>
   <script>
     var canvas = document.querySelector("#unity-canvas");
@@ -295,7 +388,7 @@
       document.querySelector("#loading").style.display = "none";
       var screen = document.createElement("div");
       screen.id = "expired";
-      screen.innerHTML = '<div class="brand">DUCKBILL GAMES</div><h1>SPIN N SNAP</h1><p>This Spin n Snap preview build expired on February 1, 2027. Please contact DuckBill Games for the latest version.</p>';
+      screen.innerHTML = '<img class="mascot" src="logo-mascot.png" alt="Spin n Snap"><div class="brand">DUCKBILL GAMES</div><h1>SPIN N SNAP</h1><p>This Spin n Snap preview build expired on February 1, 2027. Please contact DuckBill Games for the latest version.</p><div class="copy-foot">DuckBill Games · © 2026 14D LLC</div>';
       document.body.appendChild(screen);
     } else {
     var buildUrl = "Build";
@@ -320,6 +413,8 @@
         window.__spinInstance = instance;
         document.querySelector("#loading").style.display = "none";
         window.__bendAndSnapLoaded = true;
+        var arcade = document.getElementById("arcade-brand");
+        if (arcade) arcade.classList.add("show");
       }).catch(function (message) {
         var err = document.querySelector("#err");
         err.style.display = "block";
@@ -478,6 +573,65 @@
         img.src = url;
       });
       window.SpinNSnapUI = { openFeedback: openFeedback, pickPhoto: pickPhoto, formatted: formatted, mailto: mailto };
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var settingsOpen = false;
+      var helpOpen = false;
+      function sync() {
+        document.body.classList.toggle("settings-open", settingsOpen);
+        document.body.classList.toggle("help-open", helpOpen);
+      }
+      function hit(x, y, r) {
+        return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
+      }
+      function zones() {
+        var w = window.innerWidth, h = window.innerHeight;
+        var portrait = h >= w;
+        if (portrait) {
+          return {
+            settings: [250, 48, 338, 122],
+            help: [338, 48, 386, 122],
+            close: [24, 620, 366, 700]
+          };
+        }
+        return {
+          settings: [640, 8, 760, 78],
+          help: [760, 8, 836, 78],
+          close: [180, 300, 670, 380]
+        };
+      }
+      function onPointer(e) {
+        if (!window.__bendAndSnapLoaded) return;
+        var t = e.target;
+        if (t && t.closest && t.closest("#feedback-modal")) return;
+        var x = e.clientX, y = e.clientY;
+        if (e.changedTouches && e.changedTouches[0]) {
+          x = e.changedTouches[0].clientX;
+          y = e.changedTouches[0].clientY;
+        }
+        var z = zones();
+        if (hit(x, y, z.settings)) {
+          settingsOpen = !settingsOpen;
+          if (settingsOpen) helpOpen = false;
+          sync();
+          return;
+        }
+        if (hit(x, y, z.help)) {
+          helpOpen = !helpOpen;
+          settingsOpen = false;
+          sync();
+          return;
+        }
+        if (settingsOpen && hit(x, y, z.close)) {
+          settingsOpen = false;
+          sync();
+        }
+      }
+      window.addEventListener("pointerup", onPointer, true);
+      window.addEventListener("touchend", onPointer, true);
     })();
   </script>
 </body>
