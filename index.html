@@ -208,7 +208,18 @@
     #arcade-brand.show { display: flex; }
     body.modal-open #arcade-brand,
     body.settings-open #arcade-brand,
-    body.help-open #arcade-brand { display: none; }
+    body.help-open #arcade-brand,
+    body.menu-open #arcade-brand { display: none; }
+    /* v5.11: only the logo image itself is tappable; the wrapper stays click-through so cube drags work. */
+    #arcade-logo-link {
+      display: block;
+      width: 100%;
+      pointer-events: auto;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #arcade-logo-link:focus-visible { outline: 2px solid #5ad7ff; outline-offset: 3px; border-radius: 8px; }
     #arcade-logo {
       display: block;
       width: 100%;
@@ -268,6 +279,72 @@
         transform: none;
       }
       #arcade-copy { font-size: 8px; }
+    }
+
+    /* v5.11 hamburger menu + About */
+    #menu-modal, #about-modal {
+      color-scheme: dark;
+      position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: flex-end;
+      background: rgba(4,6,12,0.66); z-index: 45; box-sizing: border-box;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #about-modal { align-items: center; justify-content: center; z-index: 46; }
+    #menu-modal.open, #about-modal.open { display: flex; }
+    #menu-card, #about-card {
+      background: linear-gradient(180deg, #141a2a 0%, #0c0f18 100%);
+      color: #eef4ff;
+      border: 1.5px solid #3fd0ff;
+      border-radius: 16px;
+      box-shadow: 0 0 0 1px rgba(255,79,216,0.35), 0 0 26px rgba(63,208,255,0.35), 0 18px 44px rgba(0,0,0,0.6);
+      box-sizing: border-box;
+      max-height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #menu-card { width: min(300px, 100%); margin-top: 84px; padding: 14px; }
+    #about-card { width: min(400px, 100%); padding: 18px; text-align: center; }
+    .menu-head { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 10px; }
+    .menu-head h2, #about-card h2 {
+      margin: 0; font-size: 20px; letter-spacing: 0.06em;
+      color: #ffffff; text-shadow: 0 0 10px rgba(63,208,255,0.8);
+    }
+    .menu-x {
+      min-width: 40px; height: 36px; border-radius: 10px; cursor: pointer;
+      border: 1px solid #4a5a7a; background: #1d2536; color: #fff; font-size: 18px; font-weight: 700;
+    }
+    .menu-item {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; box-sizing: border-box; margin: 8px 0; padding: 0 16px;
+      min-height: 48px; border-radius: 12px; cursor: pointer;
+      border: 1.5px solid #3a4a6a; background: linear-gradient(180deg, #24304a 0%, #182033 100%);
+      color: #ffffff; font-size: 17px; font-weight: 700; text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .menu-item:active { background: #2f4066; border-color: #5ad7ff; }
+    .menu-item .ext { color: #5ad7ff; font-size: 14px; font-weight: 600; }
+    .menu-sep { height: 1px; margin: 12px 2px 6px; background: linear-gradient(90deg, transparent, #ff4fd8, #3fd0ff, transparent); }
+    .menu-legal { margin: 6px 2px 0; font-size: 12px; color: #9fb0cc; text-align: center; }
+    #about-card .about-free {
+      display: inline-block; margin: 12px 0 6px; padding: 6px 16px; border-radius: 999px;
+      border: 1.5px solid #ff4fd8; color: #fff; font-weight: 800; font-size: 16px;
+      box-shadow: 0 0 14px rgba(255,79,216,0.45);
+    }
+    #about-card p { margin: 8px 0; font-size: 15px; line-height: 1.45; color: #dbe6f7; }
+    #about-card a.about-site { color: #5ad7ff; font-weight: 700; text-decoration: underline; }
+    .about-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 4px; }
+    .about-links a { color: #cfe9ff; font-size: 14px; font-weight: 600; }
+    #about-close { margin-top: 12px; }
+    @media (orientation: landscape) {
+      #menu-card { margin-top: 58px; }
+    }
+    @media (orientation: landscape) and (max-height: 480px) {
+      #menu-card { margin-top: 54px; padding: 10px 12px; }
+      .menu-item { min-height: 40px; margin: 5px 0; font-size: 16px; }
+      .menu-head { margin-bottom: 4px; }
+      #about-card { padding: 12px 16px; }
+      #about-card .about-free { margin: 6px 0 2px; }
+      #about-card p { margin: 4px 0; }
     }
   </style>
 
@@ -444,8 +521,10 @@
 </head>
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
-  <div id="arcade-brand" aria-hidden="true">
-    <img id="arcade-logo" src="logo-arcade.webp" alt="">
+  <div id="arcade-brand">
+    <a id="arcade-logo-link" href="https://www.duckbillg-d.com/creators-steve.html" target="_blank" rel="noopener noreferrer" aria-label="Spin n Snap by DuckBill Games (opens in a new tab)">
+      <img id="arcade-logo" src="logo-arcade.webp" alt="Spin n Snap">
+    </a>
     <div id="arcade-copy">© 2026 14D LLC</div>
   </div>
   <div id="loading">
@@ -692,69 +771,7 @@
     })();
   </script>
 
-  <script>
-    (function () {
-      var settingsOpen = false;
-      var helpOpen = false;
-      function sync() {
-        document.body.classList.toggle("settings-open", settingsOpen);
-        document.body.classList.toggle("help-open", helpOpen);
-      }
-      function hit(x, y, r) {
-        return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3];
-      }
-      function zones() {
-        var w = window.innerWidth, h = window.innerHeight;
-        var portrait = h >= w;
-        if (portrait) {
-          return {
-            settings: [190, 46, 292, 94],
-            help: [292, 46, 388, 94],
-            close: [24, 620, 366, 700]
-          };
-        }
-        return {
-          settings: [646, 10, 742, 62],
-          help: [742, 10, 800, 62],
-          close: [180, 300, 670, 380]
-        };
-      }
-      var lastPointerAt = 0;
-      function onPointer(e) {
-        if (!window.__bendAndSnapLoaded) return;
-        var now = performance.now();
-        if (now - lastPointerAt < 450) return;
-        lastPointerAt = now;
-        var t = e.target;
-        if (t && t.closest && (t.closest("#feedback-modal") || t.closest("#times-modal"))) return;
-        if (document.body.classList.contains("modal-open")) return;
-        var x = e.clientX, y = e.clientY;
-        if (e.changedTouches && e.changedTouches[0]) {
-          x = e.changedTouches[0].clientX;
-          y = e.changedTouches[0].clientY;
-        }
-        var z = zones();
-        if (hit(x, y, z.settings)) {
-          settingsOpen = !settingsOpen;
-          if (settingsOpen) helpOpen = false;
-          sync();
-          return;
-        }
-        if (hit(x, y, z.help)) {
-          helpOpen = !helpOpen;
-          settingsOpen = false;
-          sync();
-          return;
-        }
-        if (settingsOpen && hit(x, y, z.close)) {
-          settingsOpen = false;
-          sync();
-        }
-      }
-      window.addEventListener("pointerup", onPointer, true);
-      window.addEventListener("touchend", onPointer, true);
-    })();
-  </script>
+  <!-- v5.11: settings/help visibility is reported by Unity via SpinNSnapPanelState -->
 
   <script>
     (function () {
@@ -957,6 +974,88 @@
         modal.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
       });
       window.SpinNSnapTimes = { record: record, open: open, close: close, best: best, load: load, topRows: topRows };
+    })();
+  </script>
+
+  <div id="menu-modal" aria-hidden="true" role="dialog" aria-label="Menu">
+    <div id="menu-card">
+      <div class="menu-head"><h2>MENU</h2><button type="button" class="menu-x" id="menu-close" aria-label="Close menu">&#10005;</button></div>
+      <button type="button" class="menu-item" id="menu-settings">Settings</button>
+      <button type="button" class="menu-item" id="menu-about">About</button>
+      <button type="button" class="menu-item" id="menu-feedback">Feedback</button>
+      <div class="menu-sep"></div>
+      <a class="menu-item" id="menu-privacy" href="https://www.duckbillg-d.com/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy <span class="ext">&#8599;</span></a>
+      <a class="menu-item" id="menu-terms" href="https://www.duckbillg-d.com/terms.html" target="_blank" rel="noopener noreferrer">Terms / Policies <span class="ext">&#8599;</span></a>
+      <div class="menu-legal">Spin n Snap &middot; Free Version &middot; &copy; 2026 14D LLC</div>
+    </div>
+  </div>
+
+  <div id="about-modal" aria-hidden="true" role="dialog" aria-label="About Spin n Snap">
+    <div id="about-card">
+      <div class="menu-head"><h2>ABOUT</h2><button type="button" class="menu-x" id="about-close-x" aria-label="Close About">&#10005;</button></div>
+      <div class="about-free">Free Version</div>
+      <p><strong>Spin n Snap</strong> &mdash; Free Version</p>
+      <p>DuckBill Games &middot; &copy; 2026 14D LLC</p>
+      <p><a class="about-site" id="about-site" href="https://www.duckbillg-d.com/" target="_blank" rel="noopener noreferrer">www.duckbillg-d.com</a></p>
+      <div class="about-links">
+        <a id="about-privacy" href="https://www.duckbillg-d.com/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+        <a id="about-terms" href="https://www.duckbillg-d.com/terms.html" target="_blank" rel="noopener noreferrer">Terms / Policies</a>
+      </div>
+      <button type="button" class="menu-item" id="about-close" style="justify-content:center">Close</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var menu = document.getElementById("menu-modal");
+      var about = document.getElementById("about-modal");
+      function send(method, arg) {
+        try {
+          if (window.__spinInstance && window.__spinInstance.SendMessage) window.__spinInstance.SendMessage("PlaytestHudOverlay", method, arg || "");
+        } catch (e) {}
+      }
+      function setOpen(el, on) {
+        el.classList.toggle("open", on);
+        el.setAttribute("aria-hidden", on ? "false" : "true");
+      }
+      function syncBody() {
+        var any = menu.classList.contains("open") || about.classList.contains("open");
+        document.body.classList.toggle("menu-open", any);
+      }
+      function openMenu() { setOpen(about, false); setOpen(menu, true); syncBody(); }
+      function closeMenu() { setOpen(menu, false); syncBody(); }
+      function closeAbout() { setOpen(about, false); syncBody(); }
+      window.SpinNSnapMenu = {
+        toggle: function () {
+          if (menu.classList.contains("open") || about.classList.contains("open")) { closeMenu(); closeAbout(); }
+          else openMenu();
+        },
+        panelState: function (settingsOpen, helpOpen) {
+          document.body.classList.toggle("settings-open", !!settingsOpen);
+          document.body.classList.toggle("help-open", !!helpOpen);
+        },
+        isOpen: function () { return menu.classList.contains("open") || about.classList.contains("open"); }
+      };
+      document.getElementById("menu-close").addEventListener("click", closeMenu);
+      menu.addEventListener("click", function (e) { if (e.target === menu) closeMenu(); });
+      about.addEventListener("click", function (e) { if (e.target === about) closeAbout(); });
+      document.getElementById("menu-settings").addEventListener("click", function () {
+        closeMenu();
+        send("OpenSettingsFromMenu");
+        document.body.classList.add("settings-open");
+      });
+      document.getElementById("menu-about").addEventListener("click", function () {
+        setOpen(menu, false); setOpen(about, true); syncBody();
+      });
+      document.getElementById("menu-feedback").addEventListener("click", function () {
+        closeMenu();
+        if (window.SpinNSnapUI && window.SpinNSnapUI.openFeedback) window.SpinNSnapUI.openFeedback();
+      });
+      document.getElementById("about-close").addEventListener("click", closeAbout);
+      document.getElementById("about-close-x").addEventListener("click", closeAbout);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { closeMenu(); closeAbout(); }
+      });
     })();
   </script>
 </body>
