@@ -271,14 +271,21 @@
         transform: translateX(-50%);
       }
     }
+    /* v5.12: landscape only. Compact logo, top-center between the stats (left) and Times ? menu (right),
+       safely away from the Dynamic Island on either side. Portrait rules above are unchanged. */
     @media (orientation: landscape) {
       #arcade-brand {
-        width: min(168px, 22vw);
-        left: 18px;
-        top: 78px;
-        transform: none;
+        width: auto;
+        left: 50%;
+        top: max(4px, env(safe-area-inset-top));
+        transform: translateX(-50%);
       }
-      #arcade-copy { font-size: 8px; }
+      #arcade-brand #arcade-logo-link { width: auto; }
+      #arcade-brand #arcade-logo {
+        width: auto;
+        height: clamp(32px, 12vh, 56px);
+      }
+      #arcade-copy { font-size: 8px; margin-top: 0; }
     }
 
     /* v5.11 hamburger menu + About */
@@ -345,6 +352,13 @@
       #about-card { padding: 12px 16px; }
       #about-card .about-free { margin: 6px 0 2px; }
       #about-card p { margin: 4px 0; }
+    }
+    #sns-safe-probe {
+      position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
     }
   </style>
 
@@ -1056,6 +1070,37 @@
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { closeMenu(); closeAbout(); }
       });
+    })();
+  </script>
+
+  <div id="sns-safe-probe" aria-hidden="true"></div>
+  <script>
+    /* v5.12: read real env(safe-area-inset-*) values (iOS Safari) and expose them in screen pixels for Unity.
+       Test override: set CSS variables --safe-top/--safe-right/--safe-bottom/--safe-left on :root. */
+    (function () {
+      var probe = document.getElementById("sns-safe-probe");
+      function px(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+      function read() {
+        var cs = getComputedStyle(probe);
+        var root = getComputedStyle(document.documentElement);
+        var vals = [px(cs.paddingTop), px(cs.paddingRight), px(cs.paddingBottom), px(cs.paddingLeft)];
+        var names = ["--safe-top", "--safe-right", "--safe-bottom", "--safe-left"];
+        for (var i = 0; i < 4; i++) {
+          var o = root.getPropertyValue(names[i]).trim();
+          if (o !== "") vals[i] = px(o);
+        }
+        var canvas = document.getElementById("unity-canvas");
+        var ratio = 1;
+        if (canvas && canvas.clientWidth > 0 && canvas.width > 0) ratio = canvas.width / canvas.clientWidth;
+        window.__snsSafeCss = vals;
+        window.__snsSafeScreen = vals.map(function (v) { return v * ratio; });
+      }
+      window.SpinNSnapSafeArea = { read: read };
+      read();
+      window.addEventListener("resize", read);
+      window.addEventListener("orientationchange", function () { setTimeout(read, 50); setTimeout(read, 400); });
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", read);
+      setInterval(read, 1000);
     })();
   </script>
 </body>
